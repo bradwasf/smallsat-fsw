@@ -1,0 +1,23 @@
+set(json ${OUT_DIR}/zero_heap.json)
+execute_process(
+  COMMAND ${SIL_RUN} ${SCENARIO} --quiet --out ${json}
+  RESULT_VARIABLE status
+  OUTPUT_VARIABLE output)
+if(NOT status EQUAL 0)
+  message(FATAL_ERROR "sil_run failed (${status}):\n${output}")
+endif()
+file(READ ${json} content)
+string(JSON passed GET "${content}" passed)
+string(JSON init GET "${content}" init_allocations)
+string(JSON post GET "${content}" post_init_allocations)
+string(JSON frames GET "${content}" frames)
+message(STATUS "frames=${frames} init_allocations=${init} post_init_allocations=${post}")
+if(NOT passed STREQUAL "ON" AND NOT passed STREQUAL "true")
+  message(FATAL_ERROR "scenario did not pass")
+endif()
+if(NOT init EQUAL 0 OR NOT post EQUAL 0)
+  message(FATAL_ERROR "flight code allocated: ${init} during init, ${post} after init")
+endif()
+if(frames LESS 100000)
+  message(FATAL_ERROR "scenario too short to be meaningful (${frames} frames)")
+endif()

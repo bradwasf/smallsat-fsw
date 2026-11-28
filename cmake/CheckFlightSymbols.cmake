@@ -1,0 +1,40 @@
+set(FORBIDDEN
+  "_Znw" "_Zna" "_Zdl" "_Zda"
+  "malloc" "calloc" "realloc" "posix_memalign"
+  "__cxa_throw" "__cxa_allocate_exception" "__cxa_begin_catch" "_Unwind_Resume"
+  "__dynamic_cast" "_ZTI"
+  "printf" "puts" "_ZNSt8ios_base" "_ZSt4cout" "_ZNSt3__14cout" "fopen" "fwrite")
+
+string(REPLACE "|" ";" LIBRARIES "${LIBRARIES}")
+set(violations "")
+set(total 0)
+foreach(library IN LISTS LIBRARIES)
+  execute_process(COMMAND ${NM} -u ${library} OUTPUT_VARIABLE symbols ERROR_QUIET)
+  string(REPLACE "\n" ";" symbols "${symbols}")
+  foreach(line IN LISTS symbols)
+    string(STRIP "${line}" line)
+    if(line STREQUAL "" OR line MATCHES ":$")
+      continue()
+    endif()
+    math(EXPR total "${total} + 1")
+    foreach(pattern IN LISTS FORBIDDEN)
+      string(FIND "${line}" "${pattern}" position)
+      if(NOT position EQUAL -1)
+        get_filename_component(name ${library} NAME)
+        list(APPEND violations "${name}: ${line}")
+      endif()
+    endforeach()
+  endforeach()
+endforeach()
+
+list(LENGTH LIBRARIES library_count)
+message(STATUS "checked ${total} undefined symbol references in ${library_count} flight libraries")
+if(total LESS 50 OR library_count LESS 8)
+  message(FATAL_ERROR "suspiciously few libraries or symbols found; is nm working?")
+endif()
+if(violations)
+  list(REMOVE_DUPLICATES violations)
+  string(REPLACE ";" "\n  " text "${violations}")
+  message(FATAL_ERROR "forbidden symbol references in flight libraries:\n  ${text}")
+endif()
+message(STATUS "no heap, exception, RTTI or stdio references")

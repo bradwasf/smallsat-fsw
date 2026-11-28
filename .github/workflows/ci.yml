@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: ubuntu / gcc, os: ubuntu-24.04, cxx: g++}
+          - {name: ubuntu / clang, os: ubuntu-24.04, cxx: clang++}
+          - {name: macos / apple clang, os: macos-14, cxx: c++}
+    env:
+      CXX: ${{ matrix.cxx }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Install Ninja
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then sudo apt-get update && sudo apt-get install -y ninja-build; else brew install ninja; fi
+      - name: Configure
+        run: cmake --preset release
+      - name: Build
+        run: cmake --build --preset release
+      - name: Test (unit, SIL scenarios, fuzz regression, rules, Python)
+        run: ctest --preset release
+      - name: Upload SIL results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sil-results-${{ matrix.os }}-${{ matrix.cxx }}
+          path: build/release/sil/*.json
+
+  sanitizers:
+    name: sanitizers (${{ matrix.preset }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [asan, tsan]
+    env:
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: cmake --preset ${{ matrix.preset }}
+      - run: cmake --build --preset ${{ matrix.preset }}
+      - run: ctest --preset ${{ matrix.preset }}
+
+  fuzz:
+    runs-on: ubuntu-24.04
+    env:
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: tools/run_fuzzers.sh 2000000
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fuzz-results
+          path: build/fuzz/results/
+
+  static-analysis:
+    runs-on: ubuntu-24.04
+    env:
+      CXX: clang++
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - name: clang-format
+        run: tools/format.sh --check
+      - name: Configure and generate dictionary code
+        run: cmake --preset release && cmake --build --preset release --target dictionary_generate
+      - name: clang-tidy (flight libraries)
+        run: tools/run_clang_tidy.sh build/release
+      - name: Generated Python module and ICD are up to date
+        run: >
+          uv run --project ground python tools/dictgen/generate.py dictionary/smallsat.yaml
+          --py-out ground/smallsat_ground/dictionary_gen.py --icd-out docs/ICD.md --check
+      - name: ruff
+        run: uv run --project ground ruff check ground tools

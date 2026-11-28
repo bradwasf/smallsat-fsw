@@ -1,0 +1,18 @@
+name sun_acquisition
+description From a slow tumble, detumble, then acquire and hold the sun on the +X solar array normal
+duration 9000
+
+set seed 202
+set rate_dps 0.6 -0.4 0.5
+set attitude 0.1 0.7 -0.1 0.7
+
+at 1    cmd PARAM_SET param_id=param.detumble_exit_hold_s value=60
+
+measure sun_safe_entry first mode == Mode.SUN_SAFE
+measure sun_acquired first sun_angle_deg < 10 hold 60
+stat sun_error_sunlit from 3000 to 4500 sun_angle_deg
+
+at end  expect measure.sun_acquired < 3000
+at end  expect mode == Mode.SUN_SAFE
+at end  expect faults_latched == 0
+at end  expect est_converged == 1

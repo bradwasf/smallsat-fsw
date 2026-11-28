@@ -1,0 +1,68 @@
+name command_rejection
+description Corrupted, unknown, wrong-length, out-of-range and wrong-mode commands are each rejected with the matching reason
+duration 60
+
+set seed 808
+
+at 6.0   expect mode == Mode.DETUMBLE
+at 6.0   cmd NOOP
+at 6.5   expect ack_stage == AckStage.COMPLETED
+at 6.5   expect ack_reason == AckReason.OK
+at 6.5   expect cmd_accepted == 1
+at 6.5   expect cmd_completed == 1
+at 6.5   expect cmd_rejected == 0
+
+at 10.0  badcmd crc SET_MODE mode=Mode.SAFE
+at 10.5  expect ack_stage == AckStage.REJECTED
+at 10.5  expect ack_reason == AckReason.CRC_MISMATCH
+at 10.5  expect ack_opcode == 0xFFFF
+at 10.5  expect cmd_rejected == 1
+at 10.5  expect mode == Mode.DETUMBLE
+
+at 12.0  badcmd apid NOOP
+at 12.5  expect ack_reason == AckReason.UNKNOWN_APID
+at 12.5  expect cmd_rejected == 2
+
+at 14.0  badcmd opcode NOOP
+at 14.5  expect ack_reason == AckReason.UNKNOWN_OPCODE
+at 14.5  expect ack_opcode == 0x7EEE
+at 14.5  expect cmd_rejected == 3
+
+at 16.0  badcmd length SET_MODE mode=Mode.SAFE
+at 16.5  expect ack_reason == AckReason.BAD_LENGTH
+at 16.5  expect cmd_rejected == 4
+at 16.5  expect mode == Mode.DETUMBLE
+
+at 18.0  cmd SET_MODE mode=9
+at 18.5  expect ack_reason == AckReason.ARG_OUT_OF_RANGE
+at 18.5  expect cmd_rejected == 5
+at 19.0  cmd WHEEL_ENABLE wheel=7 enable=0
+at 19.5  expect ack_reason == AckReason.ARG_OUT_OF_RANGE
+at 19.5  expect cmd_rejected == 6
+at 19.5  expect wheels_enabled == 4
+
+at 20.0  cmd SET_TARGET_NADIR
+at 20.5  expect ack_stage == AckStage.REJECTED
+at 20.5  expect ack_reason == AckReason.WRONG_MODE
+at 20.5  expect cmd_rejected == 7
+
+at 22.0  cmd SET_MODE mode=Mode.NOMINAL_POINTING
+at 22.5  expect ack_stage == AckStage.FAILED
+at 22.5  expect ack_reason == AckReason.EXEC_FAILED
+at 22.5  expect mode == Mode.DETUMBLE
+at 22.5  expect cmd_failed == 1
+
+at 24.0  cmd PARAM_SET param_id=param.bdot_gain value=-1
+at 24.5  expect ack_stage == AckStage.FAILED
+at 24.5  expect ack_reason == AckReason.ARG_OUT_OF_RANGE
+at 24.5  expect param.bdot_gain == 200000
+
+at 30.0  cmd PARAM_SET param_id=param.bdot_gain value=150000
+at 30.5  expect ack_stage == AckStage.COMPLETED
+at 30.5  expect param.bdot_gain == 150000
+at end   expect events.CMD_REJECTED == 7
+at end   expect cmd_rejected == 7
+at end   expect cmd_failed == 2
+at end   expect cmd_completed == 2
+at end   expect mode == Mode.DETUMBLE
+at end   expect decode_errors == 0

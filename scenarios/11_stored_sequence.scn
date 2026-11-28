@@ -1,0 +1,47 @@
+name stored_sequence
+description Upload and run a stored command sequence (relative and absolute time tags); a second sequence aborts on a command that is invalid in the current mode
+duration 2400
+
+set seed 1111
+set rate_dps 0.2 -0.1 0.15
+set attitude 0.8 0.2 -0.5 0.3
+
+at 1     cmd PARAM_SET param_id=param.detumble_exit_hold_s value=30
+at 600   expect mode == Mode.SUN_SAFE
+at 600   expect est_converged == 1
+
+at 610   cmd SEQ_CLEAR
+at 611   seq REL 5000 SET_MODE mode=Mode.NOMINAL_POINTING
+at 612   seq REL 100000 SET_TARGET_INERTIAL q=1,0,0,0
+at 613   seq ABS 1000000 SET_MODE mode=Mode.SUN_SAFE
+at 614   expect seq_count == 3
+at 614   expect seq_state == SeqState.IDLE
+
+at 615   seq REL 0 SEQ_START
+at 616   expect ack_stage == AckStage.FAILED
+at 616   expect seq_count == 3
+
+at 620   cmd SEQ_START
+at 621   expect seq_state == SeqState.RUNNING
+at 624   expect mode == Mode.SUN_SAFE
+at 626   expect mode == Mode.NOMINAL_POINTING
+at 726   expect events.SEQ_DISPATCHED == 2
+at 999   expect mode == Mode.NOMINAL_POINTING
+at 1001  expect mode == Mode.SUN_SAFE
+at 1001  expect events.SEQ_COMPLETE == 1
+at 1001  expect seq_state == SeqState.IDLE
+
+at 1100  cmd SEQ_CLEAR
+at 1101  seq REL 2000 SET_MODE mode=Mode.DETUMBLE
+at 1102  seq REL 2000 SET_TARGET_NADIR
+at 1103  seq REL 2000 SET_MODE mode=Mode.SAFE
+at 1110  cmd SEQ_START
+at 1113  expect mode == Mode.DETUMBLE
+at 1116  expect events.SEQ_ABORTED == 1
+at 1116  expect reject_reason == AckReason.WRONG_MODE
+at 1116  expect seq_state == SeqState.IDLE
+at 1120  expect mode == Mode.DETUMBLE
+
+at end   expect events.SEQ_STARTED == 2
+at end   expect events.SEQ_DISPATCHED == 4
+at end   expect faults_latched == 0

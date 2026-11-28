@@ -1,0 +1,30 @@
+name overrun_watchdog
+description Injected 35 ms task overrun raises deadline events without a reset; injected 3 s hang trips the watchdog and reboots into SAFE
+duration 120
+
+set seed 909
+
+at 6     expect mode == Mode.DETUMBLE
+at 19    expect frame_overruns == 0
+at 19    expect boot_count == 1
+
+at 20    fault gyro_a stall 35
+at 21    expect events.TASK_OVERRUN == 1
+at 21    expect events.FRAME_OVERRUN == 1
+at 21    expect frame_overruns == 1
+at 21    expect ticks_skipped == 3
+at 21    expect resets == 0
+at 21    expect events.WATCHDOG_STARVED == 0
+at 21    expect mode == Mode.DETUMBLE
+at 21    expect faults_latched == 0
+
+at 40    fault gyro_a stall 3000
+at 45    expect resets == 1
+at 45    expect boot_count == 2
+at 45    expect events.BOOT == 2
+at 45    expect mode == Mode.SAFE
+at 60    expect hk_reset_cause == ResetCause.WATCHDOG
+
+from 45 to end expect mode == Mode.SAFE
+at end   expect resets == 1
+at end   expect cmd_rejected == 0

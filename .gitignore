@@ -1,0 +1,22 @@
+# Build trees (one per CMake preset) and everything generated into them
+build/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+compile_commands.json
+
+# Telemetry logs recorded by hand (SIL logs live under build/)
+*.tlm
+
+# Private study notes: not part of the published project
+STUDY_GUIDE.md

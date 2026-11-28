@@ -1,0 +1,20 @@
+name momentum_management
+description Ten orbits of nadir pointing; magnetorquers continuously dump the momentum that disturbances load into the wheels
+duration 58500
+
+set seed 404
+set rate_dps 0.3 -0.2 0.25
+set attitude 0.8 0.2 -0.5 0.3
+
+at 1     cmd PARAM_SET param_id=param.detumble_exit_hold_s value=60
+at 1200  cmd SET_MODE mode=Mode.NOMINAL_POINTING
+
+stat momentum from 1700 to 58470 wheel_momentum_mnms
+stat wheel_speed from 1700 to 58470 wheel_speed_max_rps
+stat pointing from 1700 to 58470 point_err_deg
+
+from 1700 to end expect wheel_momentum_mnms < 2.0
+from 1700 to end expect wheel_speed_max_rps < 300
+from 1700 to end expect point_err_deg < 0.1
+from 1210 to end expect mode == Mode.NOMINAL_POINTING
+at end   expect faults_latched == 0

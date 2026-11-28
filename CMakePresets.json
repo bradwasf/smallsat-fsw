@@ -1,0 +1,69 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {"major": 3, "minor": 25, "patch": 0},
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}"
+    },
+    {
+      "name": "release",
+      "displayName": "Release (optimised, used for SIL scenarios and timing)",
+      "inherits": "base",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Release"}
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug",
+      "inherits": "base",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug"}
+    },
+    {
+      "name": "asan",
+      "displayName": "AddressSanitizer + UndefinedBehaviorSanitizer",
+      "inherits": "base",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "RelWithDebInfo", "FSW_SANITIZER": "address"}
+    },
+    {
+      "name": "tsan",
+      "displayName": "ThreadSanitizer",
+      "inherits": "base",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "RelWithDebInfo", "FSW_SANITIZER": "thread"}
+    },
+    {
+      "name": "coverage",
+      "displayName": "Coverage (clang source-based)",
+      "inherits": "base",
+      "cacheVariables": {"CMAKE_BUILD_TYPE": "Debug", "FSW_COVERAGE": "ON"}
+    },
+    {
+      "name": "fuzz",
+      "displayName": "libFuzzer + ASan + UBSan (needs LLVM clang; set CXX)",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "FSW_SANITIZER": "address",
+        "FSW_FUZZ": "ON",
+        "FSW_BUILD_TESTS": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {"name": "release", "configurePreset": "release", "jobs": 5},
+    {"name": "debug", "configurePreset": "debug", "jobs": 5},
+    {"name": "asan", "configurePreset": "asan", "jobs": 5},
+    {"name": "tsan", "configurePreset": "tsan", "jobs": 5},
+    {"name": "coverage", "configurePreset": "coverage", "jobs": 5},
+    {"name": "fuzz", "configurePreset": "fuzz", "jobs": 5}
+  ],
+  "testPresets": [
+    {"name": "release", "configurePreset": "release", "output": {"outputOnFailure": true}, "execution": {"jobs": 5}},
+    {"name": "debug", "configurePreset": "debug", "output": {"outputOnFailure": true}, "execution": {"jobs": 5}},
+    {"name": "asan", "configurePreset": "asan", "output": {"outputOnFailure": true}, "execution": {"jobs": 5}},
+    {"name": "tsan", "configurePreset": "tsan", "output": {"outputOnFailure": true}, "execution": {"jobs": 5},
+     "filter": {"include": {"label": "threads"}}},
+    {"name": "coverage", "configurePreset": "coverage", "output": {"outputOnFailure": true}, "execution": {"jobs": 5}}
+  ]
+}

@@ -1,0 +1,26 @@
+name attitude_error_safe
+description Two wheels seize; the attitude error persists beyond its limit and FDIR commands SAFE
+duration 9000
+
+set seed 717
+set rate_dps 0.3 -0.2 0.25
+set attitude 0.8 0.2 -0.5 0.3
+
+at 1     cmd PARAM_SET param_id=param.detumble_exit_hold_s value=60
+at 1200  cmd SET_MODE mode=Mode.NOMINAL_POINTING
+at 2999  expect mode == Mode.NOMINAL_POINTING
+at 2999  expect point_err_deg < 0.1
+
+at 3000  fault wheel0 seize
+at 3000  fault wheel1 seize
+at 3010  expect wheels_enabled == 2
+at 3010  expect mode == Mode.NOMINAL_POINTING
+
+measure error_exceeded after 3000 first att_err_fsw_deg > 20
+measure safe_entry after 3000 first mode == Mode.SAFE
+at end   expect mode == Mode.SAFE
+at end   expect fault.ATTITUDE_ERROR == 1
+at end   expect fault.WHEEL_0_FAULT == 1
+at end   expect fault.WHEEL_1_FAULT == 1
+at end   expect measure.safe_entry < 9000
+at end   expect rate_dps < 1.0

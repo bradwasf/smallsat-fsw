@@ -1,0 +1,23 @@
+name coarse_pointing
+description Nadir pointing without the star tracker (magnetometer + sun sensor MEKF); shows the cost of field-model truncation
+duration 21000
+
+set seed 303
+set rate_dps 0.3 -0.2 0.25
+set attitude 0.8 0.2 -0.5 0.3
+
+at 1     cmd PARAM_SET param_id=param.detumble_exit_hold_s value=60
+at 2     cmd PARAM_SET param_id=param.st_enable value=0
+at 1500  cmd SET_MODE mode=Mode.NOMINAL_POINTING
+at 14000 cmd PARAM_SET param_id=param.igrf_degree value=3
+
+stat pointing_degree2 from 3500 to 14000 point_err_deg
+stat estimation_degree2 from 3500 to 14000 est_err_deg
+stat pointing_degree3 from 15500 to end point_err_deg
+stat estimation_degree3 from 15500 to end est_err_deg
+
+from 1510 to end expect mode == Mode.NOMINAL_POINTING
+from 3500 to end expect point_err_deg < 15
+from 15500 to end expect point_err_deg < 2
+at end   expect faults_latched == 0
+at end   expect stat.pointing_degree2.p9973 > 2

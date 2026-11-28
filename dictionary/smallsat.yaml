@@ -1,0 +1,405 @@
+meta:
+  name: smallsat-fsw
+  version: 1
+  command_apid: 0x0C0
+
+enums:
+  Mode:
+    BOOT: 0
+    DETUMBLE: 1
+    SUN_SAFE: 2
+    NOMINAL_POINTING: 3
+    SAFE: 4
+  ModeChangeReason:
+    COMMAND: 0
+    AUTONOMOUS: 1
+    FDIR: 2
+  ResetCause:
+    POWER_ON: 0
+    WATCHDOG: 1
+  AckStage:
+    ACCEPTED: 0
+    REJECTED: 1
+    COMPLETED: 2
+    FAILED: 3
+  AckReason:
+    OK: 0
+    TRUNCATED: 1
+    CRC_MISMATCH: 2
+    BAD_HEADER: 3
+    UNKNOWN_APID: 4
+    UNKNOWN_OPCODE: 5
+    BAD_LENGTH: 6
+    ARG_OUT_OF_RANGE: 7
+    WRONG_MODE: 8
+    QUEUE_FULL: 9
+    EXEC_FAILED: 10
+    GUARD_FAILED: 11
+  PointingTarget:
+    NADIR: 0
+    INERTIAL: 1
+  SeqState:
+    IDLE: 0
+    RUNNING: 1
+  SeqTimeType:
+    RELATIVE: 0
+    ABSOLUTE: 1
+  FaultId:
+    GYRO_A_FAULT: 0
+    GYRO_B_FAULT: 1
+    GYRO_BOTH_FAILED: 2
+    GYRO_DISAGREE: 3
+    MAG_STALE: 4
+    WHEEL_0_FAULT: 5
+    WHEEL_1_FAULT: 6
+    WHEEL_2_FAULT: 7
+    WHEEL_3_FAULT: 8
+    ATTITUDE_ERROR: 9
+    BODY_RATE_HIGH: 10
+    WHEEL_MOMENTUM_HIGH: 11
+    PARAM_IMAGE_INVALID: 12
+  MonitorId:
+    GYRO_A_STALE: 0
+    GYRO_A_FROZEN: 1
+    GYRO_A_JUMP: 2
+    GYRO_B_STALE: 3
+    GYRO_B_FROZEN: 4
+    GYRO_B_JUMP: 5
+    GYRO_DISAGREE: 6
+    MAG_STALE: 7
+    WHEEL_0_RESIDUAL: 8
+    WHEEL_1_RESIDUAL: 9
+    WHEEL_2_RESIDUAL: 10
+    WHEEL_3_RESIDUAL: 11
+    ATTITUDE_ERROR: 12
+    BODY_RATE: 13
+    WHEEL_MOMENTUM: 14
+  FdirResponse:
+    FLAG_ONLY: 0
+    SWITCH_GYRO: 1
+    DISABLE_WHEEL: 2
+    ENTER_SAFE: 3
+  AdcsFlag:
+    STAR_TRACKER_VALID: 0
+    SUN_VALID: 1
+    MAG_VALID: 2
+    ESTIMATOR_INITIALIZED: 3
+    ESTIMATOR_CONVERGED: 4
+    GYRO_VALID: 5
+    TARGET_INERTIAL: 6
+    MOMENTUM_DUMP_ACTIVE: 7
+    WHEEL_TORQUE_SATURATED: 8
+  TaskId:
+    GYRO_ACQUIRE: 0
+    ATTITUDE_PROPAGATE: 1
+    UPLINK_POLL: 2
+    SENSOR_ACQUIRE: 3
+    EPHEMERIS: 4
+    ATTITUDE_UPDATE: 5
+    FDIR: 6
+    COMMAND_EXEC: 7
+    MODE_MANAGER: 8
+    CONTROL: 9
+    TELEMETRY: 10
+    HOUSEKEEPING: 11
+
+telemetry:
+  - name: HK_SYSTEM
+    apid: 0x010
+    period_ds: 10
+    priority: 2
+    desc: System housekeeping (mode, command counters, fault flags, scheduler health).
+    fields:
+      - {name: mode, type: u8, enum: Mode, desc: Current mode}
+      - {name: prev_mode, type: u8, enum: Mode, desc: Mode before the last transition}
+      - {name: reset_cause, type: u8, enum: ResetCause, desc: Cause of the last boot}
+      - {name: boot_count, type: u16, desc: Boots since the parameter image was created}
+      - {name: uptime_s, type: u32, unit: s, desc: Seconds since boot}
+      - {name: dict_crc, type: u32, desc: CRC-32 of the dictionary this build was generated from}
+      - {name: cmd_accepted, type: u16, desc: Commands that passed validation}
+      - {name: cmd_rejected, type: u16, desc: Commands rejected by validation}
+      - {name: cmd_completed, type: u16, desc: Commands executed successfully}
+      - {name: cmd_failed, type: u16, desc: Commands that failed during execution}
+      - {name: last_opcode, type: u16, desc: Opcode of the last command seen}
+      - {name: last_reason, type: u8, enum: AckReason, desc: Result of the last command seen}
+      - {name: faults_latched, type: u32, bits: FaultId, desc: Faults latched since last CLEAR_FAULTS}
+      - {name: faults_active, type: u32, bits: FaultId, desc: Faults whose monitor is tripped right now}
+      - {name: events_raised, type: u32, desc: Events raised since boot}
+      - {name: events_dropped, type: u32, desc: Events dropped because the downlink queue was full}
+      - {name: tlm_packets_sent, type: u32, desc: Telemetry packets downlinked}
+      - {name: tlm_packets_deferred, type: u32, desc: Packet slots deferred by the byte budget}
+      - {name: tlm_packets_dropped, type: u32, desc: Periodic samples superseded before they could be sent}
+      - {name: tlm_bytes_sent, type: u32, unit: B, desc: Framed bytes downlinked}
+      - {name: uplink_frame_errors, type: u16, desc: Uplink frames discarded by the COBS deframer}
+      - {name: frame_overruns, type: u32, desc: Base ticks whose tasks ran past the tick period}
+      - {name: ticks_skipped, type: u32, desc: Base ticks skipped to resynchronise after an overrun}
+      - {name: frame_max_us, type: u32, unit: us, desc: Worst-case base tick execution time since boot}
+      - {name: seq_state, type: u8, enum: SeqState, desc: Stored sequence state}
+      - {name: seq_next, type: u8, desc: Index of the next sequence entry}
+      - {name: seq_count, type: u8, desc: Entries loaded in the stored sequence}
+      - {name: param_crc, type: u32, desc: CRC-32 of the live parameter table}
+
+  - name: ADCS_STATE
+    apid: 0x020
+    period_ds: 10
+    priority: 3
+    desc: Attitude determination and control state as known on board.
+    fields:
+      - {name: mode, type: u8, enum: Mode, desc: Current mode}
+      - {name: flags, type: u16, bits: AdcsFlag, desc: ADCS status flags}
+      - {name: gyro_selected, type: u8, desc: "Gyro unit in use (0 = A, 1 = B)"}
+      - {name: wheel_enabled_mask, type: u8, desc: "Bit n set = wheel n used by the allocator"}
+      - {name: q_est, type: f32, count: 4, desc: "Estimated attitude, body to inertial (w, x, y, z)"}
+      - {name: rate_rps, type: f32, count: 3, unit: rad/s, desc: Bias-corrected body rate}
+      - {name: gyro_bias_rps, type: f32, count: 3, unit: rad/s, desc: Estimated gyro bias of the selected unit}
+      - {name: q_ref, type: f32, count: 4, desc: "Commanded attitude, body to inertial"}
+      - {name: att_err_deg, type: f32, unit: deg, desc: Angle between estimated and commanded attitude}
+      - {name: att_sigma_deg, type: f32, count: 3, unit: deg, desc: MEKF 1-sigma attitude uncertainty per body axis}
+      - {name: sun_body, type: f32, count: 3, desc: Measured sun unit vector in the body frame}
+      - {name: sun_angle_deg, type: f32, unit: deg, desc: Angle between body +X (array normal) and the measured sun vector}
+      - {name: mag_body_ut, type: f32, count: 3, unit: uT, desc: Measured magnetic field in the body frame}
+
+  - name: ADCS_ACT
+    apid: 0x021
+    period_ds: 10
+    priority: 3
+    desc: Actuator commands and wheel state.
+    fields:
+      - {name: wheel_speed_rps, type: f32, count: 4, unit: rad/s, desc: Measured wheel speeds}
+      - {name: wheel_torque_cmd_nm, type: f32, count: 4, unit: N.m, desc: Commanded wheel motor torques}
+      - {name: mtq_dipole_am2, type: f32, count: 3, unit: A.m2, desc: Commanded magnetorquer dipoles}
+      - {name: wheel_momentum_nms, type: f32, count: 3, unit: N.m.s, desc: Total wheel momentum in the body frame}
+      - {name: torque_cmd_nm, type: f32, count: 3, unit: N.m, desc: Body control torque requested by the controller}
+
+  - name: SCHED_STATS
+    apid: 0x030
+    period_ds: 50
+    priority: 5
+    desc: Per-task execution time statistics, indexed by TaskId.
+    fields:
+      - {name: exec_mean_ns, type: u32, count: 12, unit: ns, desc: Mean execution time}
+      - {name: exec_max_ns, type: u32, count: 12, unit: ns, desc: Maximum execution time}
+      - {name: overruns, type: u16, count: 12, desc: Runs that exceeded the task budget}
+      - {name: frame_mean_ns, type: u32, unit: ns, desc: Mean base tick execution time}
+      - {name: frame_max_ns, type: u32, unit: ns, desc: Maximum base tick execution time}
+
+  - name: EVENT
+    apid: 0x040
+    period_ds: 0
+    priority: 1
+    desc: One on-board event. Sent when raised (asynchronous).
+    fields:
+      - {name: event_id, type: u16, desc: Event identifier (see Events)}
+      - {name: severity, type: u8, desc: "0 DEBUG, 1 INFO, 2 WARNING, 3 ERROR, 4 CRITICAL"}
+      - {name: time_us, type: u64, unit: us, desc: Time the event was raised}
+      - {name: args, type: u32, count: 4, desc: Event arguments (meaning per event)}
+
+  - name: CMD_ACK
+    apid: 0x041
+    period_ds: 0
+    priority: 0
+    desc: Command acknowledgement. Sent on accept/reject and on completion (asynchronous).
+    fields:
+      - {name: opcode, type: u16, desc: Opcode of the acknowledged command (0xFFFF if it could not be parsed)}
+      - {name: sequence, type: u16, desc: Sequence count of the acknowledged command packet (0x4000 + entry index for stored commands)}
+      - {name: stage, type: u8, enum: AckStage, desc: Acknowledgement stage}
+      - {name: reason, type: u8, enum: AckReason, desc: Reason code}
+
+  - name: PARAM_VALUE
+    apid: 0x042
+    period_ds: 0
+    priority: 1
+    desc: Reply to PARAM_GET (asynchronous).
+    fields:
+      - {name: param_id, type: u16, desc: Parameter identifier}
+      - {name: value, type: f64, desc: Current value}
+
+  - name: SIM_TRUTH
+    apid: 0x7F0
+    period_ds: 10
+    priority: 9
+    origin: simulator
+    desc: >-
+      Truth data written by the SIL harness into the recorded stream. Never
+      produced by flight software; it exists so the ground tool can plot true
+      errors next to on-board telemetry.
+    fields:
+      - {name: q_true, type: f32, count: 4, desc: "True attitude, body to inertial"}
+      - {name: rate_true_rps, type: f32, count: 3, unit: rad/s, desc: True body rate}
+      - {name: point_err_deg, type: f32, unit: deg, desc: Angle between the true and commanded attitude}
+      - {name: est_err_deg, type: f32, unit: deg, desc: Angle between the true and estimated attitude}
+      - {name: sun_angle_deg, type: f32, unit: deg, desc: True angle between body +X and the sun}
+      - {name: wheel_speed_rps, type: f32, count: 4, unit: rad/s, desc: True wheel speeds}
+      - {name: wheel_momentum_nms, type: f32, count: 3, unit: N.m.s, desc: True wheel momentum in the body frame}
+      - {name: gyro_bias_rps, type: f32, count: 3, unit: rad/s, desc: True bias of the selected gyro}
+      - {name: disturbance_nm, type: f32, count: 3, unit: N.m, desc: Total disturbance torque in the body frame}
+      - {name: in_eclipse, type: u8, desc: 1 when the spacecraft is in Earth's shadow}
+      - {name: position_km, type: f32, count: 3, unit: km, desc: True inertial position}
+
+commands:
+  - name: NOOP
+    opcode: 0x0001
+    desc: Does nothing; verifies the command path end to end.
+
+  - name: SET_MODE
+    opcode: 0x0002
+    desc: Request a mode transition. The mode manager guards still apply.
+    allowed_modes: [DETUMBLE, SUN_SAFE, NOMINAL_POINTING, SAFE]
+    args:
+      - {name: mode, type: u8, enum: Mode, min: 1, max: 4, desc: Target mode}
+
+  - name: CLEAR_FAULTS
+    opcode: 0x0003
+    desc: Clear latched fault flags and re-arm their monitors.
+    args:
+      - {name: mask, type: u32, bits: FaultId, desc: Bits to clear}
+
+  - name: PARAM_SET
+    opcode: 0x0010
+    desc: Set one parameter. The value is range-checked against the parameter table.
+    args:
+      - {name: param_id, type: u16, desc: Parameter identifier}
+      - {name: value, type: f64, min: -1.0e12, max: 1.0e12, desc: New value}
+
+  - name: PARAM_GET
+    opcode: 0x0011
+    desc: Request a PARAM_VALUE packet.
+    args:
+      - {name: param_id, type: u16, desc: Parameter identifier}
+
+  - name: PARAM_SAVE
+    opcode: 0x0012
+    desc: Save the live parameter table to non-volatile memory (CRC protected).
+
+  - name: PARAM_RESTORE
+    opcode: 0x0013
+    desc: Replace the live parameter table with the image in non-volatile memory.
+
+  - name: GYRO_SELECT
+    opcode: 0x0020
+    desc: Select the gyro unit used for control and estimation.
+    allowed_modes: [DETUMBLE, SUN_SAFE, NOMINAL_POINTING, SAFE]
+    args:
+      - {name: unit, type: u8, min: 0, max: 1, desc: "0 = A, 1 = B"}
+
+  - name: WHEEL_ENABLE
+    opcode: 0x0021
+    desc: Include or exclude a wheel from torque allocation.
+    allowed_modes: [DETUMBLE, SUN_SAFE, NOMINAL_POINTING, SAFE]
+    args:
+      - {name: wheel, type: u8, min: 0, max: 3, desc: Wheel index}
+      - {name: enable, type: u8, min: 0, max: 1, desc: 1 to enable}
+
+  - name: SET_TARGET_NADIR
+    opcode: 0x0022
+    desc: Point body +Z at nadir with body +X along the velocity direction.
+    allowed_modes: [SUN_SAFE, NOMINAL_POINTING]
+
+  - name: SET_TARGET_INERTIAL
+    opcode: 0x0023
+    desc: Hold an inertial attitude.
+    allowed_modes: [SUN_SAFE, NOMINAL_POINTING]
+    args:
+      - {name: q, type: f32, count: 4, min: -1.0, max: 1.0, desc: "Target attitude, body to inertial (w, x, y, z)"}
+
+  - name: ORBIT_UPDATE
+    opcode: 0x0024
+    desc: Upload an orbit state vector for the on-board propagator.
+    args:
+      - {name: epoch_s, type: f64, min: 0.0, max: 1.0e9, unit: s, desc: Mission elapsed time of the state}
+      - {name: r_eci_m, type: f64, count: 3, min: -1.0e8, max: 1.0e8, unit: m, desc: Inertial position}
+      - {name: v_eci_mps, type: f64, count: 3, min: -1.2e4, max: 1.2e4, unit: m/s, desc: Inertial velocity}
+
+  - name: TLM_SET_PERIOD
+    opcode: 0x0030
+    desc: Change the downlink period of a periodic packet.
+    args:
+      - {name: apid, type: u16, min: 0, max: 2047, desc: Packet APID}
+      - {name: period_ds, type: u16, min: 1, max: 6000, unit: 0.1 s, desc: New period in telemetry cycles}
+
+  - name: SEQ_CLEAR
+    opcode: 0x0040
+    desc: Abort and erase the stored command sequence.
+
+  - name: SEQ_APPEND
+    opcode: 0x0041
+    desc: Append one time-tagged command to the stored sequence.
+    args:
+      - {name: time_type, type: u8, enum: SeqTimeType, min: 0, max: 1, desc: Relative to the previous entry or absolute MET}
+      - {name: time_ms, type: u32, unit: ms, desc: Delay or absolute mission elapsed time}
+      - {name: opcode, type: u16, desc: Opcode of the stored command}
+      - {name: arg_len, type: u8, min: 0, max: 32, desc: Number of valid bytes in args}
+      - {name: args, type: u8, count: 32, desc: Serialized arguments of the stored command}
+
+  - name: SEQ_START
+    opcode: 0x0042
+    desc: Start executing the stored sequence from its first entry.
+    allowed_modes: [DETUMBLE, SUN_SAFE, NOMINAL_POINTING]
+
+  - name: SEQ_ABORT
+    opcode: 0x0043
+    desc: Stop the running sequence; entries stay loaded.
+
+events:
+  - {name: BOOT, id: 0x0001, severity: INFO, args: [reset_cause, boot_count], format: "Boot #{1}, reset cause {0}"}
+  - {name: MODE_CHANGE, id: 0x0002, severity: INFO, args: [from, to, reason], format: "Mode {0} -> {1} (reason {2})",
+     arg_enums: {from: Mode, to: Mode, reason: ModeChangeReason}}
+  - {name: MODE_REJECTED, id: 0x0003, severity: WARNING, args: [from, to, reason], format: "Mode request {0} -> {1} rejected (reason {2})",
+     arg_enums: {from: Mode, to: Mode, reason: ModeChangeReason}}
+  - {name: CMD_REJECTED, id: 0x0010, severity: WARNING, args: [opcode, reason], format: "Command 0x{0:04X} rejected: {1}",
+     arg_enums: {reason: AckReason}}
+  - {name: PARAM_CHANGED, id: 0x0011, severity: INFO, args: [param_id], format: "Parameter {0} changed"}
+  - {name: PARAM_IMAGE_SAVED, id: 0x0012, severity: INFO, args: [crc], format: "Parameter image saved, CRC 0x{0:08X}"}
+  - {name: PARAM_IMAGE_LOADED, id: 0x0013, severity: INFO, args: [crc], format: "Parameter image loaded, CRC 0x{0:08X}"}
+  - {name: PARAM_IMAGE_INVALID, id: 0x0014, severity: ERROR, args: [error], format: "Parameter image invalid (error {0}); using defaults"}
+  - {name: TASK_OVERRUN, id: 0x0020, severity: WARNING, args: [task, exec_us, budget_us], format: "Task {0} ran {1} us (budget {2} us)",
+     arg_enums: {task: TaskId}}
+  - {name: FRAME_OVERRUN, id: 0x0021, severity: ERROR, args: [tick, elapsed_us], format: "Tick {0} overran: {1} us"}
+  - {name: WATCHDOG_STARVED, id: 0x0022, severity: CRITICAL, args: [rate_group, age_ms], format: "Rate group {0} silent for {1} ms; watchdog not serviced"}
+  - {name: MONITOR_TRIPPED, id: 0x0030, severity: WARNING, args: [monitor, fault, value], format: "Monitor {0} tripped (fault {1}, value {2:.4g})",
+     arg_enums: {monitor: MonitorId, fault: FaultId}, arg_types: {value: f32}}
+  - {name: FAULT_RESPONSE, id: 0x0031, severity: ERROR, args: [fault, response], format: "Fault {0}: response {1}",
+     arg_enums: {fault: FaultId, response: FdirResponse}}
+  - {name: FAULTS_CLEARED, id: 0x0032, severity: INFO, args: [mask], format: "Faults cleared, mask 0x{0:08X}"}
+  - {name: GYRO_SWITCHED, id: 0x0040, severity: WARNING, args: [from, to], format: "Gyro switched {0} -> {1}"}
+  - {name: WHEEL_DISABLED, id: 0x0041, severity: WARNING, args: [wheel], format: "Wheel {0} removed from allocation"}
+  - {name: WHEEL_ENABLED, id: 0x0042, severity: INFO, args: [wheel], format: "Wheel {0} added to allocation"}
+  - {name: ESTIMATOR_INITIALIZED, id: 0x0043, severity: INFO, args: [source], format: "Attitude estimator initialised (source {0}: 0 TRIAD, 1 star tracker)"}
+  - {name: ESTIMATOR_RESET, id: 0x0044, severity: WARNING, args: [], format: "Attitude estimator reset"}
+  - {name: DETUMBLE_COMPLETE, id: 0x0045, severity: INFO, args: [rate_mdps], format: "Detumble complete, rate {0} mdeg/s"}
+  - {name: SEQ_STARTED, id: 0x0050, severity: INFO, args: [count], format: "Sequence started, {0} entries"}
+  - {name: SEQ_DISPATCHED, id: 0x0051, severity: INFO, args: [index, opcode], format: "Sequence entry {0}: opcode 0x{1:04X}"}
+  - {name: SEQ_COMPLETE, id: 0x0052, severity: INFO, args: [count], format: "Sequence complete, {0} entries"}
+  - {name: SEQ_ABORTED, id: 0x0053, severity: WARNING, args: [index], format: "Sequence aborted at entry {0}"}
+
+parameters:
+  - {name: bdot_gain, id: 0, type: f32, default: 2.0e5, min: 0.0, max: 1.0e7, unit: A.m2.s/T, desc: B-dot gain}
+  - {name: detumble_exit_rate_dps, id: 1, type: f32, default: 0.4, min: 0.05, max: 5.0, unit: deg/s, desc: Body rate below which detumble is considered complete}
+  - {name: detumble_exit_hold_s, id: 2, type: f32, default: 120.0, min: 1.0, max: 3600.0, unit: s, desc: Time the rate must stay below the exit threshold}
+  - {name: sun_bandwidth_rps, id: 3, type: f32, default: 0.05, min: 0.001, max: 1.0, unit: rad/s, desc: Sun-pointing closed-loop natural frequency}
+  - {name: sun_damping, id: 4, type: f32, default: 1.0, min: 0.1, max: 5.0, desc: Sun-pointing damping ratio}
+  - {name: point_bandwidth_rps, id: 5, type: f32, default: 0.2, min: 0.001, max: 2.0, unit: rad/s, desc: Pointing closed-loop natural frequency}
+  - {name: point_damping, id: 6, type: f32, default: 0.9, min: 0.1, max: 5.0, desc: Pointing damping ratio}
+  - {name: dump_enable, id: 7, type: u32, default: 1, min: 0, max: 1, desc: 1 enables magnetorquer momentum dumping}
+  - {name: dump_gain, id: 8, type: f32, default: 2.0e-3, min: 0.0, max: 1.0, unit: 1/s, desc: Momentum dumping gain}
+  - {name: wheel_bias_rps, id: 9, type: f32, default: 100.0, min: 0.0, max: 400.0, unit: rad/s, desc: Null-space wheel speed bias that keeps wheels away from zero crossings}
+  - {name: wheel_null_gain, id: 10, type: f32, default: 0.02, min: 0.0, max: 1.0, unit: 1/s, desc: Null-space speed regulation gain}
+  - {name: st_enable, id: 11, type: u32, default: 1, min: 0, max: 1, desc: 1 lets the estimator use star tracker measurements}
+  - {name: mekf_sigma_arw, id: 12, type: f32, default: 6.0e-5, min: 1.0e-8, max: 1.0e-2, unit: rad/sqrt(s), desc: Gyro angle random walk assumed by the MEKF}
+  - {name: mekf_sigma_rrw, id: 13, type: f32, default: 2.0e-7, min: 1.0e-10, max: 1.0e-3, unit: rad/s^1.5, desc: Gyro rate random walk assumed by the MEKF}
+  - {name: mekf_sigma_st_arcsec, id: 14, type: f32, default: 40.0, min: 1.0, max: 3600.0, unit: arcsec, desc: Star tracker noise assumed by the MEKF (per axis)}
+  - {name: mekf_sigma_mag_deg, id: 15, type: f32, default: 3.0, min: 0.1, max: 30.0, unit: deg, desc: Magnetometer direction noise assumed by the MEKF}
+  - {name: mekf_sigma_sun_deg, id: 16, type: f32, default: 4.0, min: 0.1, max: 30.0, unit: deg, desc: Sun sensor direction noise assumed by the MEKF}
+  - {name: igrf_degree, id: 17, type: u32, default: 2, min: 1, max: 3, desc: Truncation degree of the on-board geomagnetic field model}
+  - {name: fdir_enable, id: 18, type: u32, default: 1, min: 0, max: 1, desc: 1 enables autonomous fault responses (monitors always run)}
+  - {name: gyro_jump_limit_dps, id: 19, type: f32, default: 0.5, min: 0.01, max: 100.0, unit: deg/s, desc: Largest credible gyro change between 100 Hz samples}
+  - {name: gyro_disagree_limit_dps, id: 20, type: f32, default: 0.3, min: 0.01, max: 100.0, unit: deg/s, desc: Largest credible difference between the two gyros (low-passed)}
+  - {name: wheel_residual_limit_rps, id: 21, type: f32, default: 15.0, min: 1.0, max: 500.0, unit: rad/s, desc: Wheel speed observer residual limit}
+  - {name: att_err_limit_deg, id: 22, type: f32, default: 20.0, min: 1.0, max: 180.0, unit: deg, desc: Attitude error limit in NOMINAL_POINTING}
+  - {name: rate_limit_dps, id: 23, type: f32, default: 6.0, min: 0.5, max: 100.0, unit: deg/s, desc: Body rate limit in wheel-controlled modes}
+  - {name: wheel_momentum_limit_nms, id: 24, type: f32, default: 0.025, min: 0.001, max: 1.0, unit: N.m.s, desc: Per-wheel momentum warning limit}
+  - {name: tlm_budget_bps, id: 25, type: u32, default: 9600, min: 1200, max: 4000000, unit: bit/s, desc: Downlink budget enforced by the telemetry scheduler}
+  - {name: epoch_gmst_rad, id: 26, type: f32, default: 1.7440, min: -6.2832, max: 6.2832, unit: rad, desc: Greenwich sidereal angle at mission elapsed time zero}
+  - {name: epoch_sun_lon_rad, id: 27, type: f32, default: 3.1241, min: -6.2832, max: 6.2832, unit: rad, desc: Ecliptic longitude of the sun at mission elapsed time zero}
+  - {name: slew_rate_limit_dps, id: 28, type: f32, default: 1.0, min: 0.05, max: 10.0, unit: deg/s, desc: Slew rate limit in wheel-controlled modes}
+  - {name: point_integral_gain, id: 29, type: f32, default: 0.002, min: 0.0, max: 0.1, unit: 1/s^3, desc: Pointing integral gain (0 disables integral action)}

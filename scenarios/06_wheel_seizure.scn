@@ -1,0 +1,36 @@
+name wheel_seizure
+description Wheel 2 seizes during nadir pointing; detection, three-wheel reconfiguration and recovery of pointing
+duration 9000
+
+set seed 606
+set rate_dps 0.3 -0.2 0.25
+set attitude 0.8 0.2 -0.5 0.3
+set truth_period_s 0.1
+
+at 1     cmd PARAM_SET param_id=param.detumble_exit_hold_s value=60
+at 2     cmd PARAM_SET param_id=param.tlm_budget_bps value=115200
+at 3     cmd TLM_SET_PERIOD apid=0x020 period_ds=1
+at 4     cmd TLM_SET_PERIOD apid=0x021 period_ds=1
+at 1200  cmd SET_MODE mode=Mode.NOMINAL_POINTING
+
+at 3999  expect wheels_enabled == 4
+at 4000  fault wheel2 seize
+measure detected after 4000 first fault.WHEEL_2_FAULT == 1
+measure recovered after 4000 first point_err_deg < 0.1 hold 120
+
+at 4010  expect fault.WHEEL_2_FAULT == 1
+at 4010  expect wheels_enabled == 3
+at 4010  expect wheel_mask == 0x0B
+at 4010  expect events.WHEEL_DISABLED == 1
+
+stat transient from 4000 to 4300 point_err_deg
+stat before from 2500 to 3999 point_err_deg
+stat after from 5000 to end point_err_deg
+
+from 1210 to end expect mode == Mode.NOMINAL_POINTING
+from 5000 to end expect point_err_deg < 0.1
+from 5000 to end expect wheel_speed_rps.2 < 1.0
+at end   expect measure.detected < 4002
+at end   expect measure.recovered < 4300
+at end   expect faults_latched == 0x80
+at end   expect resets == 0

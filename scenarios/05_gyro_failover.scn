@@ -1,0 +1,51 @@
+name gyro_failover
+description Dropout, stuck-at and noise-burst faults on the selected gyro each trigger a switch to the redundant unit; pointing continues
+duration 9000
+
+set seed 505
+set rate_dps 0.3 -0.2 0.25
+set attitude 0.8 0.2 -0.5 0.3
+set truth_period_s 0.1
+
+at 1     cmd PARAM_SET param_id=param.detumble_exit_hold_s value=60
+at 2     cmd PARAM_SET param_id=param.tlm_budget_bps value=115200
+at 3     cmd TLM_SET_PERIOD apid=0x020 period_ds=1
+at 1200  cmd SET_MODE mode=Mode.NOMINAL_POINTING
+
+at 2999  expect gyro_selected == 0
+at 3000  fault gyro_a dropout
+at 3001  expect gyro_selected == 1
+at 3001  expect fault.GYRO_A_FAULT == 1
+at 3001  expect events.GYRO_SWITCHED == 1
+at 3001  expect mode == Mode.NOMINAL_POINTING
+measure dropout_detect after 3000 first gyro_selected == 1
+
+at 4000  fault gyro_a clear
+at 4001  cmd CLEAR_FAULTS mask=0xFFFFFFFF
+at 4002  cmd GYRO_SELECT unit=0
+at 4010  expect gyro_selected == 0
+at 4010  expect faults_latched == 0
+
+at 5000  fault gyro_a stuck
+at 5001  expect gyro_selected == 1
+at 5001  expect fault.GYRO_A_FAULT == 1
+measure stuck_detect after 5000 first gyro_selected == 1
+at 6000  fault gyro_a clear
+at 6001  cmd CLEAR_FAULTS mask=0xFFFFFFFF
+at 6002  cmd GYRO_SELECT unit=0
+at 6010  expect gyro_selected == 0
+
+at 7000  fault gyro_a noise
+at 7001  expect gyro_selected == 1
+at 7001  expect fault.GYRO_A_FAULT == 1
+measure noise_detect after 7000 first gyro_selected == 1
+
+stat pointing from 2000 to end point_err_deg
+stat pointing_dropout from 3000 to 3120 point_err_deg
+stat pointing_stuck from 5000 to 5120 point_err_deg
+stat pointing_noise from 7000 to 7120 point_err_deg
+from 1210 to end expect mode == Mode.NOMINAL_POINTING
+from 2000 to end expect point_err_deg < 0.2
+at end   expect events.GYRO_SWITCHED == 5
+at end   expect fault.GYRO_BOTH_FAILED == 0
+at end   expect resets == 0

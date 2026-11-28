@@ -1,0 +1,28 @@
+name star_tracker_outage
+description Star tracker drops out for half an orbit in NOMINAL_POINTING and returns; the estimator degrades gracefully and recovers arcsecond accuracy
+duration 9000
+
+set seed 1313
+set rate_dps 0.3 -0.2 0.25
+set attitude 0.8 0.2 -0.5 0.3
+
+at 1     cmd PARAM_SET param_id=param.detumble_exit_hold_s value=60
+at 1200  cmd SET_MODE mode=Mode.NOMINAL_POINTING
+at 2999  expect est_err_deg < 0.05
+
+at 3000  fault st dropout
+stat outage from 3300 to 6000 est_err_deg
+from 3000 to 6000 expect mode == Mode.NOMINAL_POINTING
+from 3000 to 6000 expect est_err_deg < 15
+at 5999  expect est_err_deg > 0.2
+
+at 6000  fault st clear
+measure estimate_recovered after 6000 first est_err_deg < 0.05 hold 60
+measure pointing_recovered after 6000 first point_err_deg < 0.1 hold 60
+stat after from 6500 to end point_err_deg
+
+from 6100 to end expect est_err_deg < 0.05
+from 6500 to end expect point_err_deg < 0.1
+from 1210 to end expect mode == Mode.NOMINAL_POINTING
+at end   expect measure.estimate_recovered < 6010
+at end   expect faults_latched == 0

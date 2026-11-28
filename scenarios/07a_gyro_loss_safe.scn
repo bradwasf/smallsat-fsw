@@ -1,0 +1,38 @@
+name gyro_loss_safe
+description Both gyros fail in NOMINAL_POINTING; autonomous transition to SAFE, rates stay bounded under B-dot control, ground recovery
+duration 12000
+
+set seed 707
+set rate_dps 0.3 -0.2 0.25
+set attitude 0.8 0.2 -0.5 0.3
+
+at 1     cmd PARAM_SET param_id=param.detumble_exit_hold_s value=60
+at 1200  cmd SET_MODE mode=Mode.NOMINAL_POINTING
+
+at 3000  fault gyro_a dropout
+at 3002  expect gyro_selected == 1
+at 3002  expect mode == Mode.NOMINAL_POINTING
+at 3100  fault gyro_b stuck
+measure safe_entry after 3100 first mode == Mode.SAFE
+at 3102  expect mode == Mode.SAFE
+at 3102  expect fault.GYRO_A_FAULT == 1
+at 3102  expect fault.GYRO_B_FAULT == 1
+at 3102  expect fault.GYRO_BOTH_FAILED == 1
+at 3102  expect est_initialized == 0
+
+at 4000  cmd SET_MODE mode=Mode.DETUMBLE
+at 4002  expect mode == Mode.SAFE
+at 4002  expect ack_stage == AckStage.FAILED
+at 4002  expect ack_reason == AckReason.GUARD_FAILED
+from 3102 to 9000 expect mode == Mode.SAFE
+from 3102 to 9000 expect rate_dps < 1.0
+
+at 9000  fault gyro_a clear
+at 9000  fault gyro_b clear
+at 9001  cmd CLEAR_FAULTS mask=0xFFFFFFFF
+at 9002  cmd SET_MODE mode=Mode.DETUMBLE
+at 9004  expect mode == Mode.DETUMBLE
+at 9004  expect faults_latched == 0
+at end   expect mode == Mode.SUN_SAFE
+at end   expect est_converged == 1
+at end   expect measure.safe_entry < 3101

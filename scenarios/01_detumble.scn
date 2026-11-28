@@ -1,0 +1,18 @@
+name detumble
+description B-dot detumble from a 10 deg/s tip-off rate, then autonomous hand-over to SUN_SAFE
+duration 12000
+
+set seed 101
+set rate_dps 5.8 -5.8 5.72
+set attitude 0.5 0.5 -0.5 0.5
+
+measure detumble_time first rate_dps < 0.5 hold 300
+measure sun_safe_entry first mode == Mode.SUN_SAFE
+
+at 0    expect rate_dps > 9.99
+at 10   expect mode == Mode.DETUMBLE
+at end  expect measure.detumble_time < 12000
+at end  expect events.DETUMBLE_COMPLETE == 1
+at end  expect mode == Mode.SUN_SAFE
+at end  expect rate_dps < 0.5
+at end  expect faults_latched == 0

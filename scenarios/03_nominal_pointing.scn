@@ -1,0 +1,23 @@
+name nominal_pointing
+description Nadir pointing with star-tracker-aided MEKF and reaction wheels; reports true pointing and estimation error
+duration 15000
+
+set seed 303
+set rate_dps 0.3 -0.2 0.25
+set attitude 0.8 0.2 -0.5 0.3
+
+at 1     cmd PARAM_SET param_id=param.detumble_exit_hold_s value=60
+at 1500  cmd SET_MODE mode=Mode.NOMINAL_POINTING
+at 1510  expect mode == Mode.NOMINAL_POINTING
+
+measure settled after 1500 first point_err_deg < 0.1 hold 120
+stat pointing from 3500 to end point_err_deg
+stat estimation from 3500 to end est_err_deg
+stat momentum from 3500 to end wheel_momentum_mnms
+
+from 3500 to end expect point_err_deg < 0.1
+from 3500 to end expect est_err_deg < 0.05
+from 1510 to end expect mode == Mode.NOMINAL_POINTING
+at end   expect faults_latched == 0
+at end   expect stat.pointing.p9973 < 0.05
+at end   expect stat.estimation.p9973 < 0.02
