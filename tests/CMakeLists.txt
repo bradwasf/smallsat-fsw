@@ -13,7 +13,10 @@ gtest_discover_tests(test_core TEST_PREFIX unit. PROPERTIES LABELS unit)
 
 fsw_test(test_threads unit/test_spsc_threads.cpp)
 target_link_libraries(test_threads PRIVATE fsw_comms)
-gtest_discover_tests(test_threads TEST_PREFIX unit. PROPERTIES LABELS "unit;threads")
+# A single label: older CMake releases (seen with 3.28 and 3.31) keep only the first entry of a
+# list-valued property passed to gtest_discover_tests, which left the tsan test preset (filtered on
+# this label) with nothing to run.
+gtest_discover_tests(test_threads TEST_PREFIX unit. PROPERTIES LABELS threads)
 
 fsw_test(test_framework
   unit/test_sched.cpp unit/test_params.cpp unit/test_comms.cpp unit/test_fdir.cpp unit/test_mode.cpp)
@@ -28,9 +31,11 @@ fsw_test(test_dictionary unit/test_dictionary.cpp)
 target_link_libraries(test_dictionary PRIVATE fsw_core)
 gtest_discover_tests(test_dictionary TEST_PREFIX unit. PROPERTIES LABELS unit)
 
-fsw_test(test_alloc_guard unit/test_alloc_guard.cpp)
-target_link_libraries(test_alloc_guard PRIVATE sil_alloc_guard)
-gtest_discover_tests(test_alloc_guard TEST_PREFIX unit. PROPERTIES LABELS unit)
+if(FSW_ALLOC_GUARD_HOOKS)
+  fsw_test(test_alloc_guard unit/test_alloc_guard.cpp)
+  target_link_libraries(test_alloc_guard PRIVATE sil_alloc_guard)
+  gtest_discover_tests(test_alloc_guard TEST_PREFIX unit. PROPERTIES LABELS unit)
+endif()
 
 add_executable(xlang_tool tools/xlang_tool.cpp)
 target_link_libraries(xlang_tool PRIVATE fsw_comms sim_warnings)
@@ -81,12 +86,15 @@ add_test(NAME sil.10_determinism_across_processes
   COMMAND ${CMAKE_COMMAND} -DSIL_RUN=$<TARGET_FILE:sil_run>
           -DSCENARIO=${CMAKE_SOURCE_DIR}/scenarios/06_wheel_seizure.scn -DOUT_DIR=${SIL_OUT}
           -P ${CMAKE_SOURCE_DIR}/cmake/SilDeterminism.cmake)
-add_test(NAME sil.zero_heap_after_init
-  COMMAND ${CMAKE_COMMAND} -DSIL_RUN=$<TARGET_FILE:sil_run>
-          -DSCENARIO=${CMAKE_SOURCE_DIR}/scenarios/03_nominal_pointing.scn -DOUT_DIR=${SIL_OUT}
-          -P ${CMAKE_SOURCE_DIR}/cmake/SilZeroHeap.cmake)
-set_tests_properties(sil.10_determinism_in_process sil.10_determinism_across_processes sil.zero_heap_after_init
+set_tests_properties(sil.10_determinism_in_process sil.10_determinism_across_processes
   PROPERTIES LABELS sil TIMEOUT 1800)
+if(FSW_ALLOC_GUARD_HOOKS)
+  add_test(NAME sil.zero_heap_after_init
+    COMMAND ${CMAKE_COMMAND} -DSIL_RUN=$<TARGET_FILE:sil_run>
+            -DSCENARIO=${CMAKE_SOURCE_DIR}/scenarios/03_nominal_pointing.scn -DOUT_DIR=${SIL_OUT}
+            -P ${CMAKE_SOURCE_DIR}/cmake/SilZeroHeap.cmake)
+  set_tests_properties(sil.zero_heap_after_init PROPERTIES LABELS sil TIMEOUT 1800)
+endif()
 
 get_property(flight_libraries GLOBAL PROPERTY FSW_FLIGHT_LIBRARIES)
 set(flight_library_files "")

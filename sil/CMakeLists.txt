@@ -1,6 +1,9 @@
 add_library(sil_alloc_guard STATIC alloc_guard.cpp)
 target_include_directories(sil_alloc_guard PUBLIC ${CMAKE_SOURCE_DIR})
 target_link_libraries(sil_alloc_guard PRIVATE sim_warnings)
+if(NOT FSW_ALLOC_GUARD_HOOKS)
+  target_compile_definitions(sil_alloc_guard PRIVATE SIL_ALLOC_GUARD_HOOKS=0)
+endif()
 
 add_library(sil_harness STATIC harness.cpp scenario.cpp sim_devices.cpp)
 target_include_directories(sil_harness PUBLIC ${CMAKE_SOURCE_DIR})
