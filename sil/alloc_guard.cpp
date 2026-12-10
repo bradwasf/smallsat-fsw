@@ -7,6 +7,12 @@
 #include <cstring>
 #include <new>
 
+// Built with SIL_ALLOC_GUARD_HOOKS=0 in sanitizer builds, whose runtime owns operator new/delete; the API
+// below still links, but nothing is counted.
+#ifndef SIL_ALLOC_GUARD_HOOKS
+#define SIL_ALLOC_GUARD_HOOKS 1
+#endif
+
 namespace sil::alloc_guard {
 
 namespace {
@@ -17,6 +23,7 @@ std::atomic<std::uint64_t> g_violations{0};
 std::atomic<std::uint64_t> g_init_allocations{0};
 thread_local int t_flight_depth = 0;
 
+#if SIL_ALLOC_GUARD_HOOKS
 void on_allocation() {
     if (t_flight_depth == 0) {
         return;
@@ -52,6 +59,7 @@ void* allocate_aligned(std::size_t size, std::align_val_t alignment) {
     }
     return memory;
 }
+#endif
 
 }
 
@@ -80,6 +88,7 @@ FlightScope::~FlightScope() {
 
 }
 
+#if SIL_ALLOC_GUARD_HOOKS
 void* operator new(std::size_t size) {
     return sil::alloc_guard::allocate(size);
 }
@@ -116,3 +125,4 @@ void operator delete(void* memory, std::size_t, std::align_val_t) noexcept {
 void operator delete[](void* memory, std::size_t, std::align_val_t) noexcept {
     std::free(memory);
 }
+#endif

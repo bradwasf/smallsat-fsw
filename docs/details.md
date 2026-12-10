@@ -69,7 +69,7 @@ scenario.
 | SIL speed | about **14 000x real time** (median of the long scenarios; 10 orbits in 4.2 s) |
 | Determinism | identical telemetry hash across runs and across processes (19.5 MB stream) |
 | Tests | **164 ctest entries pass**: 139 unit tests, 15 SIL scenarios (195 assertions) plus 4 SIL checks (determinism x2, zero-heap, timing), 3 fuzz regressions, 1 link-symbol rule check, 2 Python entries (26 pytest cases, generated files in sync) |
-| Sanitizers | 163 / 163 under ASan + UBSan; lock-free queue tests under TSan |
+| Sanitizers | 161 / 161 under ASan + UBSan; lock-free queue tests under TSan |
 | Fuzzing (libFuzzer + ASan + UBSan) | 3 targets x 10 million executions, no findings in flight code |
 | Line coverage of the flight libraries | 93.65 % |
 | Static analysis | clang-tidy clean on all 19 flight source files (bugprone, cert, performance, no-recursion, ...) |
@@ -191,7 +191,7 @@ recordings (`smallsat-ground plot`).
 |---|---|---|
 | Unit + SIL + fuzz regression + Python | `ctest --preset release` | 164 / 164 |
 | Same, built with GCC 16 | `CXX=g++-16 cmake -S . -B build/gcc -G Ninja && cmake --build build/gcc && ctest --test-dir build/gcc -LE python` | 162 / 162 |
-| ASan + UBSan | `cmake --preset asan && cmake --build --preset asan && ctest --preset asan` | 163 / 163 |
+| ASan + UBSan | `cmake --preset asan && cmake --build --preset asan && ctest --preset asan` | 161 / 161 (the heap-guard checks and link-symbol rule run in the non-sanitizer builds) |
 | TSan (lock-free queue, loopback link) | `cmake --preset tsan && cmake --build --preset tsan && ctest --preset tsan` | 3 / 3 |
 | libFuzzer + ASan + UBSan | `CXX=/opt/homebrew/opt/llvm/bin/clang++ tools/run_fuzzers.sh 10000000` | uplink stream, command packet and COBS targets: 10 000 000 executions each, no crash |
 | clang-tidy on the flight libraries | `tools/run_clang_tidy.sh` | clean (LLVM 23.1.5) |

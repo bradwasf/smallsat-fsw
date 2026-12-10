@@ -18,7 +18,7 @@ jobs:
         include:
           - {name: ubuntu / gcc, os: ubuntu-24.04, cxx: g++}
           - {name: ubuntu / clang, os: ubuntu-24.04, cxx: clang++}
-          - {name: macos / apple clang, os: macos-14, cxx: c++}
+          - {name: macos / apple clang, os: macos-15, cxx: c++}
     env:
       CXX: ${{ matrix.cxx }}
     steps:
