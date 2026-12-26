@@ -15,14 +15,28 @@ option(FSW_COVERAGE "Instrument for clang source-based coverage" OFF)
 option(FSW_FUZZ "Build libFuzzer targets (needs a clang with libFuzzer)" OFF)
 option(FSW_BUILD_TESTS "Build unit tests and SIL scenario tests" ON)
 
+# The flight libraries are built with -fno-rtti (see fsw_flight_rules), so their polymorphic
+# classes never emit typeinfo. UBSan's vptr check needs that typeinfo whenever RTTI-enabled code
+# (SIL harness, tools, tests) uses those classes, so it is the one UBSan check left out.
 if(FSW_SANITIZER STREQUAL "address")
-  add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer)
-  add_link_options(-fsanitize=address,undefined)
+  add_compile_options(-fsanitize=address,undefined -fno-sanitize=vptr -fno-sanitize-recover=undefined
+                      -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined -fno-sanitize=vptr)
 elseif(FSW_SANITIZER STREQUAL "thread")
   add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
   add_link_options(-fsanitize=thread)
 elseif(NOT FSW_SANITIZER STREQUAL "")
   message(FATAL_ERROR "Unknown FSW_SANITIZER '${FSW_SANITIZER}'")
+endif()
+
+# The SIL heap guard counts allocations by replacing the global operator new/delete. The ASan and
+# TSan runtimes own those operators (TSan fails to link, ASan reports alloc-dealloc mismatches), so
+# sanitizer builds use the guard without its hooks and skip the tests that depend on it. The
+# zero-heap-after-init check runs in every non-sanitizer build.
+if(FSW_SANITIZER)
+  set(FSW_ALLOC_GUARD_HOOKS OFF)
+else()
+  set(FSW_ALLOC_GUARD_HOOKS ON)
 endif()
 
 if(FSW_COVERAGE)

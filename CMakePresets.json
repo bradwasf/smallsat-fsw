@@ -62,7 +62,8 @@
     {"name": "release", "configurePreset": "release", "output": {"outputOnFailure": true}, "execution": {"jobs": 5}},
     {"name": "debug", "configurePreset": "debug", "output": {"outputOnFailure": true}, "execution": {"jobs": 5}},
     {"name": "asan", "configurePreset": "asan", "output": {"outputOnFailure": true}, "execution": {"jobs": 5}},
-    {"name": "tsan", "configurePreset": "tsan", "output": {"outputOnFailure": true}, "execution": {"jobs": 5},
+    {"name": "tsan", "configurePreset": "tsan", "output": {"outputOnFailure": true},
+     "execution": {"jobs": 5, "noTestsAction": "error"},
      "filter": {"include": {"label": "threads"}}},
     {"name": "coverage", "configurePreset": "coverage", "output": {"outputOnFailure": true}, "execution": {"jobs": 5}}
   ]

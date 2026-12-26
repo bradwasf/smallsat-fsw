@@ -6,9 +6,14 @@ RUNS="${1:-10000000}"
 OUT=build/fuzz/results
 JOBS="${JOBS:-5}"
 
-cmake --preset fuzz >/dev/null
-cmake --build --preset fuzz -j "$JOBS" >/dev/null
 mkdir -p "$OUT"
+# Keep the build quiet on success but show its output if it fails, so CI logs say why.
+build_log="$OUT/build.log"
+if ! { cmake --preset fuzz && cmake --build --preset fuzz -j "$JOBS"; } >"$build_log" 2>&1; then
+  cat "$build_log"
+  echo "fuzz build failed"
+  exit 1
+fi
 
 summary="$OUT/summary.txt"
 : > "$summary"

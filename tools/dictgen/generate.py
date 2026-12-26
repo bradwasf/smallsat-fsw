@@ -742,13 +742,17 @@ def gen_icd(d: Dictionary) -> str:
         "",
         "> Generated from `dictionary/smallsat.yaml` by `tools/dictgen/generate.py`. Do not edit by hand.",
         ">",
-        f"> Dictionary `{d.meta['name']}` version {d.meta['version']}, CRC-32 `0x{d.crc:08X}`"
-        " (reported in `HK_SYSTEM.dict_crc`, checked by the ground tool).",
+        (
+            f"> Dictionary `{d.meta['name']}` version {d.meta['version']}, CRC-32 `0x{d.crc:08X}`"
+            " (reported in `HK_SYSTEM.dict_crc`, checked by the ground tool)."
+        ),
         "",
         "## 1. Framing and packet structure",
         "",
-        "Every packet in both directions is a CCSDS Space Packet (CCSDS 133.0-B-2) followed by a CRC-16,"
-        " COBS-encoded and terminated by a single `0x00` byte. All multi-byte fields are big-endian.",
+        (
+            "Every packet in both directions is a CCSDS Space Packet (CCSDS 133.0-B-2) followed by a CRC-16,"
+            " COBS-encoded and terminated by a single `0x00` byte. All multi-byte fields are big-endian."
+        ),
         "",
         "```",
         "byte stream : [ COBS( space packet ) ] 0x00 [ COBS( space packet ) ] 0x00 ...",
@@ -766,11 +770,15 @@ def gen_icd(d: Dictionary) -> str:
         "| Sequence count | 14 | per-APID counter, wraps at 16383 |",
         "| Packet data length | 16 | bytes after the primary header, minus 1 |",
         "",
-        "- **Telemetry secondary header:** `u32` seconds and `u16` fraction (1/65536 s) of mission elapsed time"
-        " at packet generation.",
+        (
+            "- **Telemetry secondary header:** `u32` seconds and `u16` fraction (1/65536 s) of mission"
+            " elapsed time at packet generation."
+        ),
         "- **Telecommand secondary header:** `u16` opcode.",
-        "- **CRC-16:** CRC-16/CCITT-FALSE (poly `0x1021`, init `0xFFFF`) over every byte from the start of the"
-        " primary header to the last payload byte.",
+        (
+            "- **CRC-16:** CRC-16/CCITT-FALSE (poly `0x1021`, init `0xFFFF`) over every byte from the"
+            " start of the primary header to the last payload byte."
+        ),
         "- **COBS:** Consistent Overhead Byte Stuffing (Cheshire and Baker, 1999); frame delimiter `0x00`.",
         f"- **Telecommand APID:** `0x{int(d.meta['command_apid']):03X}`.",
         "",
