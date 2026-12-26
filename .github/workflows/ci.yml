@@ -65,7 +65,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: sudo apt-get update && sudo apt-get install -y ninja-build
-      - run: tools/run_fuzzers.sh 2000000
+      # Keep push and pull-request feedback bounded. The full campaign runs in fuzz-nightly.yml.
+      - run: tools/run_fuzzers.sh 100000
       - uses: actions/upload-artifact@v4
         if: always()
         with:
